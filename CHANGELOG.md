@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## v3.1.2 - 2026-11-25
 
 ### `Fixed`
-- **ENH: Ensure IVAR consensus outputs (.bwa.fa) are published** - Fixed output configuration to ensure IVAR reference-based consensus genome files (`.bwa.fa`) are properly published to the `ivar/` output folder. These files are essential for lineage/clade/variant screening and identifying large indels and genomic rearrangements. Addresses AMD-37461.
+- Fixed a bug that leads to pipeline failure due to bad FASTQ files input (low counts for example).
 
 ## v3.1.1 - 2026-09-28
 [Full history](https://github.com/CDCgov/polkapox/pull/62)
