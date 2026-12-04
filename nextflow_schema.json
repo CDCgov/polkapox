@@ -48,6 +48,14 @@
                     "help_text": "Create a file with a list of SRA Accessions",
                     "fa_icon": "fas fa-file-csv"
                 },
+                "min_reads": {
+                    "type": "integer",
+                    "default": 45000,
+                    "minimum": 0,
+                    "description": "Minimum number of records in each input FASTQ file for a sample to be processed.",
+                    "help_text": "Samples whose FASTQ files (read pairs for paired-end data) contain fewer records than this are skipped with a warning, and are not processed downstream. Empty FASTQ files are always skipped. Set to 0 to process every non-empty sample.",
+                    "fa_icon": "fas fa-filter"
+                },
                 "outdir": {
                     "type": "string",
                     "format": "directory-path",
