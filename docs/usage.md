@@ -131,7 +131,12 @@ paired-end samplesheets are supported. Reads are released for downstream
 processing only after their validation succeeds.
 
 Invalid FASTQs or mismatched pairs terminate the workflow rather than being
-silently skipped. Per-entry validation reports are published to
+silently skipped. Samples below the minimum read count are the exception: a
+sample is skipped with a warning and not processed downstream if its FASTQ
+file(s) contain fewer than `--min_reads` records (default `45000`; read pairs
+for paired-end data), which includes empty FASTQs. The rest of the samplesheet
+still runs. Set `--min_reads 0` to process every non-empty sample. Per-entry
+validation reports, including those for skipped samples, are published to
 `<outdir>/fq_lint/`, and the fq version is recorded through the pipeline's
 software-version topic.
 

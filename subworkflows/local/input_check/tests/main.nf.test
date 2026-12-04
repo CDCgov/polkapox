@@ -143,7 +143,32 @@ nextflow_workflow {
 
     }
 
-    test("INPUT_CHECK - empty paired end FASTQ terminates with readable error") {
+    test("INPUT_CHECK - sample below default minimum read count is skipped") {
+
+        when {
+            params {
+                min_reads = 45000
+            }
+            workflow {
+                """
+                def fq1 = file("${moduleTestDir}/test_sub_1.fq.gz", checkIfExists: true)
+                def fq2 = file("${moduleTestDir}/test_sub_2.fq.gz", checkIfExists: true)
+                def samplesheet = file("${workDir}/samplesheet_min_reads.csv")
+                samplesheet.text = "sample,fastq_1,fastq_2\\ntest_sub,\${fq1},\${fq2}\\n"
+                input[0] = samplesheet
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.reads.size() == 0
+            assert workflow.out.lint.size() == 1
+        }
+
+    }
+
+    test("INPUT_CHECK - empty paired end FASTQ is skipped") {
 
         when {
             workflow {
@@ -158,13 +183,15 @@ nextflow_workflow {
         }
 
         then {
-            assert !workflow.success
-            assert ([workflow.errorReport, workflow.stdout.join('\n'), workflow.stderr.join('\n')].join('\n')).contains("fq lint found zero records for sample 'bad_pair'")
+            assert workflow.success
+            assert workflow.out.reads.size() == 0
+            assert workflow.out.lint.size() == 1
+            assert workflow.out.lint[0][0] == [id: 'bad_pair', single_end: false]
         }
 
     }
 
-    test("INPUT_CHECK - empty single end FASTQ terminates with readable error") {
+    test("INPUT_CHECK - empty single end FASTQ is skipped") {
 
         when {
             workflow {
@@ -178,8 +205,35 @@ nextflow_workflow {
         }
 
         then {
-            assert !workflow.success
-            assert ([workflow.errorReport, workflow.stdout.join('\n'), workflow.stderr.join('\n')].join('\n')).contains("fq lint found zero records for sample 'bad_single'")
+            assert workflow.success
+            assert workflow.out.reads.size() == 0
+            assert workflow.out.lint.size() == 1
+            assert workflow.out.lint[0][0] == [id: 'bad_single', single_end: true]
+        }
+
+    }
+
+    test("INPUT_CHECK - empty sample is skipped while valid sample is kept") {
+
+        when {
+            workflow {
+                """
+                def fq1 = file("${moduleTestDir}/test_sub_1.fq.gz", checkIfExists: true)
+                def fq2 = file("${moduleTestDir}/test_sub_2.fq.gz", checkIfExists: true)
+                def empty1 = file("${moduleTestDir}/empty_1.fq.gz", checkIfExists: true)
+                def empty2 = file("${moduleTestDir}/empty_2.fq.gz", checkIfExists: true)
+                def samplesheet = file("${workDir}/samplesheet_mixed.csv")
+                samplesheet.text = "sample,fastq_1,fastq_2\\ntest_sub,\${fq1},\${fq2}\\nbad_pair,\${empty1},\${empty2}\\n"
+                input[0] = samplesheet
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.out.reads.size() == 1
+            assert workflow.out.reads[0][0] == [id: 'test_sub', single_end: false]
+            assert workflow.out.lint.size() == 2
         }
 
     }

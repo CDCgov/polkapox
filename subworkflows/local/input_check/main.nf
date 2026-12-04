@@ -19,19 +19,18 @@ workflow INPUT_CHECK {
 
     FQ_LINT(reads)
 
-    // check that the fastq files are not empty; downstream channels only receive reports that pass
-    checked_lint = FQ_LINT.out.lint.map { meta, lintReport ->
-        checkFqLintReport(meta, lintReport)
-        [ meta, lintReport ]
+    // skip samples below the minimum read count (includes empty samples); only reads from passing samples are passed downstream
+    passing_lint = FQ_LINT.out.lint.filter { meta, lintReport ->
+        fqLintMeetsMinReads(meta, lintReport)
     }
 
     validated_reads = reads
-        .join(checked_lint)
+        .join(passing_lint)
         .map { meta, fastq, lint -> [meta, fastq] }
 
     emit:
     reads = validated_reads                   // channel: [ val(meta), [ reads ] ]
-    lint = checked_lint                        // channel: [ val(meta), lint_report ]
+    lint = FQ_LINT.out.lint                   // channel: [ val(meta), lint_report ]
 }
 
 // Function to get list of [ meta, [ fastq_1, fastq_2 ] ]
@@ -58,16 +57,18 @@ def create_fastq_channel(LinkedHashMap row) {
 }
 
 /**
- * Checks an fq lint report for the number of records
+ * Checks whether an fq lint report meets the minimum read count
  *
- * Errors if the report does not contain a recognizable count line,
- * or if the reported record count is zero.
+ * The count is the number of records in each FASTQ file (read pairs for paired-end data).
+ * Errors if the report does not contain a recognizable count line.
+ * Logs a warning and returns false if the count is below params.min_reads, which also
+ * covers empty FASTQs, so the sample is skipped downstream.
  *
  * @param meta       Sample metadata map, expected to include an `id` field
  * @param lintReport Path to the fq lint report file
- * @return           No value; this function only validates and logs
+ * @return           true if the sample meets the minimum read count, false otherwise
  */
-def checkFqLintReport(meta, lintReport) {
+def fqLintMeetsMinReads(meta, lintReport) {
     // fq writes colored log lines; strip ANSI codes so the regex can match
     def logText = lintReport.text.replaceAll(/\u001B\[[0-9;]*m/, '')
 
@@ -78,7 +79,11 @@ def checkFqLintReport(meta, lintReport) {
         error("Could not find a record count in the fq lint report for sample '${meta.id}': ${lintReport}")
     }
 
-    if (counts.last() == 0) {
-        error("fq lint found zero records for sample '${meta.id}'. The FastQ file(s) appear to be empty: ${lintReport}")
+    def records = counts.last()
+    if (records == 0 || records < params.min_reads) {
+        log.warn("Skipping sample '${meta.id}': fq lint found ${records} records, below the minimum of ${params.min_reads}. FastQ file(s): ${lintReport}")
+        return false
     }
+
+    return true
 }

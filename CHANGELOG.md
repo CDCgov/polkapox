@@ -3,6 +3,14 @@
 All notable changes since the initial release are listed below. Whenever possible, links to relevant commits or issues are provided. A full commit history relative to the previous release is also provided. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### `Added`
+- Added the `--min_reads` parameter (default `45000`). Samples whose input FASTQ file(s) contain fewer records than this (read pairs for paired-end data) are skipped in `INPUT_CHECK` with a warning, and the rest of the samplesheet runs. The `test` profile and nf-test fixtures set it to `0`.
+
+### `Changed`
+- Samples whose FASTQ files contain zero records are now skipped with a warning in `INPUT_CHECK` instead of terminating the workflow (covered by `--min_reads`). Their `fq_lint` reports are still published to `<outdir>/fq_lint/`. Malformed FASTQs and mismatched pairs still terminate the workflow.
+
 ## v3.1.2 - 2026-10-23
 [Full history](https://github.com/CDCgov/polkapox/pull/79)
 Upgrade of all nf-core modules to their latest versions, migration of software version tracking to Nextflow topic channels, and FASTQ validation of the inputs
